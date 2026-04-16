@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>The Final Exam - Escape Room</title>
+    <style>
+        /* ===== IMPORTS & VARIABLES ===== */
+        @import url('https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,500;0,700;0,900;1,500&display=swap');
+
+        :root {
+            --sepia-dark: #2C1810;
+            --sepia-mid: #5a3821;
+            --gold: #8B6914;
+            --parchment: #F2E8D0;
+            --danger: #CC2200;
+            --ink: #1a0f0a;
+            --font-story: 'Playfair Display', serif;
+            --font-system: 'Courier Prime', monospace;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body, html {
+            width: 100%; height: 100%; overflow: hidden;
+            background-color: var(--sepia-dark);
+            cursor: none; /* Custom cursor */
+            user-select: none;
+        }
+
+        /* ===== CUSTOM CURSOR ===== */
+        #custom-cursor {
+            position: fixed; width: 40px; height: 40px;
+            border: 3px solid var(--gold); border-radius: 50%;
+            pointer-events: none; z-index: 9999;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 10px rgba(139, 105, 20, 0.5), inset 0 0 10px rgba(242, 232, 208, 0.2);
+            backdrop-filter: contrast(1.2) brightness(1.1);
+            transition: width 0.2s, height 0.2s, border-color 0.2s;
+        }
+        #custom-cursor::after {
+            content: ''; position: absolute;
+            width: 4px; height: 15px; background: var(--gold);
+            bottom: -12px; right: -8px; transform: rotate(-45deg);
+        }
+        #custom-cursor.hovering {
+            width: 50px; height: 50px; border-color: var(--parchment);
+            box-shadow: 0 0 15px var(--gold), inset 0 0 15px var(--parchment);
+        }
+        #custom-cursor.hovering::after { background: var(--parchment); }
+
+        /* ===== VIGNETTE & ENVIRONMENT ===== */
+        .vignette {
+            position: fixed; inset: 0; pointer-events: none; z-index: 50;
+            background: radial-gradient(circle at center, transparent 30%, rgba(15, 8, 5, 0.95) 100%);
+        }
+
+        .fluorescent-light {
+            position: fixed; inset: 0; pointer-events: none; z-index: 49;
+            background: rgba(242, 232, 208, 0.05); mix-blend-mode: overlay;
+            animation: flicker 6s infinite;
+        }
+        @keyframes flicker {
+            0%, 18%, 22%, 25%, 53%, 57%, 100% { opacity: 1; }
+            20%, 24%, 55% { opacity: 0.1; }
+        }
+
+        /* Exam Hall Window */
+        .hall-window {
+            position: absolute; top: 0; left: 0; right: 0; height: 35%;
+            background: linear-gradient(#111, #222);
+            border-bottom: 8px solid var(--sepia-dark);
+            display: flex; gap: 20px; padding: 20px; overflow: hidden;
+        }
+        .hall-desk {
+            width: 80px; height: 40px; background: rgba(0,0,0,0.5);
+            border-radius: 4px; transform: perspective(300px) rotateX(40deg);
+        }
+
+        /* ===== DESK & ITEMS ===== */
+        .desk-surface {
+            position: absolute; bottom: 0; left: 0; right: 0; height: 65%;
+            background: linear-gradient(170deg, var(--sepia-mid) 0%, var(--sepia-dark) 100%);
+            box-shadow: inset 0 20px 50px rgba(0,0,0,0.8);
+            perspective: 1000px;
+        }
+
+        .item {
+            position: absolute; cursor: none;
+            transition: filter 0.3s, transform 0.3s;
+            filter: drop-shadow(5px 15px 15px rgba(0,0,0,0.6));
+        }
+        .item:hover { filter: drop-shadow(0 0 15px var(--gold)) brightness(1.2); }
+        .item:active { transform: scale(0.95); }
+
+        /* Notebook */
+        .notebook {
+            width: 140px; height: 200px;
+            background: #332; border-radius: 5px 15px 15px 5px;
+            bottom: 15%; left: 15%; transform: rotate(-8deg);
+            border-left: 15px solid #111;
+        }
+        .spiral {
+            position: absolute; left: -10px; width: 20px; height: 8px;
+            border-radius: 50%; border: 3px solid #silver; border-color: #aaa transparent #aaa #aaa;
+        }
+
+        /* Question Paper */
+        .paper {
+            width: 220px; height: 300px; background: var(--parchment);
+            bottom: 10%; left: 50%; margin-left: -110px; transform: rotate(2deg);
+            box-shadow: inset 0 0 40px rgba(0,0,0,0.1);
+            background-image: 
+                linear-gradient(rgba(0,0,0,0.1) 1px, transparent 1px);
+            background-size: 100% 20px; padding: 20px;
+        }
+        .paper::before { content: 'TOP SECRET'; position: absolute; transform: rotate(-45deg); font-family: var(--font-story); font-size: 2rem; color: rgba(0,0,0,0.05); top: 120px; left: 10px; }
+
+        /* Pencil Box */
+        .pencil-box {
+            width: 180px; height: 60px;
+            background: linear-gradient(to bottom, #8B5A2B, #5C3A21);
+            bottom: 75%; left: 45%; transform: rotate(5deg);
+            border-radius: 4px; box-shadow: inset 0 2px 5px rgba(255,255,255,0.2);
+        }
+
+        /* Water Bottle */
+        .water-bottle {
+            width: 45px; height: 160px;
+            background: linear-gradient(90deg, rgba(200,255,255,0.1), rgba(200,255,255,0.4), rgba(200,255,255,0.1));
+            bottom: 40%; right: 15%; transform: rotate(12deg);
+            border-radius: 10px 10px 5px 5px; border: 1px solid rgba(255,255,255,0.3);
+            backdrop-filter: blur(2px);
+        }
+        .bottle-cap { position: absolute; top: -15px; left: 10px; width: 25px; height: 15px; background: #333; border-radius: 3px; }
+
+        /* Phone */
+        .phone {
+            width: 80px; height: 160px; background: #111;
+            bottom: 15%; right: 25%; transform: rotate(-15deg);
+            border-radius: 12px; border: 2px solid #333;
+            box-shadow: inset 0 0 10px #000;
+        }
+        .phone-screen { position: absolute; inset: 4px; background: #050505; border-radius: 8px; }
+
+        /* Watch */
+        .watch {
+            width: 60px; height: 60px; background: var(--parchment);
+            bottom: 60%; left: 25%; transform: rotate(45deg);
+            border-radius: 50%; border: 6px solid #444; box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+        }
+        .watch-hand {
+            position: absolute; bottom: 50%; left: 50%; transform-origin: bottom; background: #111;
+        }
+        .hand-hr { width: 4px; height: 15px; margin-left: -2px; }
+        .hand-min { width: 3px; height: 22px; margin-left: -1.5px; transform: rotate(90deg); }
+        .hand-sec { width: 1px; height: 25px; background: var(--danger); }
+        .watch-strap-top { position: absolute; top: -25px; left: 15px; width: 18px; height: 20px; background: #222; }
+        .watch-strap-bot { position: absolute; bottom: -25px; left: 15px; width: 18px; height: 20px; background: #222; }
+
+        /* ===== HUD & BANNER ===== */
+        .top-banner {
+            position: absolute; top: 0; left: 0; right: 0; height: 60px;
+            background: linear-gradient(rgba(0,0,0,0.8), transparent);
+            z-index: 60; display: flex; justify-content: space-between;
+            padding: 15px 30px;
+        }
+        
+        .story-text {
+            font-family: var(--font-story); color: var(--parchment);
+            font-size: 1.2rem; font-style: italic; text-shadow: 0 2px 4px #000;
+        }
+        .fade-in-char { opacity: 0; filter: blur(4px); animation: charFadeIn 0.5s forwards; }
+        @keyframes charFadeIn { to { opacity: 1; filter: blur(0); } }
+
+        /* HUD Clock */
+        .hud-clock {
+            width: 50px; height: 50px; border: 3px solid var(--parchment);
+            border-radius: 50%; position: relative; background: rgba(242, 232, 208, 0.1);
+            backdrop-filter: blur(4px); transition: border-color 0.5s, box-shadow 0.5s;
+        }
+        .hud-clock.urgent { border-color: var(--danger); box-shadow: 0 0 15px var(--danger); animation: clockShake 0.5s infinite; }
+        @keyframes clockShake { 0%,100%{transform:translate(0,0)} 25%{transform:translate(2px,-1px)} 50%{transform:translate(-2px,2px)} 75%{transform:translate(-1px,-2px)} }
+        .hud-hand { position: absolute; bottom: 50%; left: 50%; transform-origin: bottom; background: var(--parchment); }
+        .hud-clock.urgent .hud-hand { background: var(--danger); }
+
+        /* ===== MODALS (Parchment Scroll) ===== */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+            z-index: 80; display: none; justify-content: center; align-items: center;
+        }
+        .modal-overlay.active { display: flex; }
+        .parchment {
+            background: var(--parchment); width: 90%; max-width: 500px;
+            padding: 40px; border-radius: 5px; box-shadow: 0 10px 40px #000;
+            color: var(--ink); transform: scaleY(0); transform-origin: top;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative; max-height: 80vh; overflow-y: auto;
+        }
+        .modal-overlay.active .parchment { transform: scaleY(1); }
+        
+        .p-title { font-family: var(--font-story); font-size: 2rem; margin-bottom: 20px; border-bottom: 2px solid var(--gold); padding-bottom: 10px; }
+        .p-text { font-family: var(--font-system); font-size: 1.1rem; line-height: 1.6; margin-bottom: 20px; }
+        
+        .close-btn {
+            position: absolute; top: 15px; right: 20px; font-family: var(--font-system);
+            font-size: 1.5rem; cursor: pointer; color: var(--sepia-mid); transition: color 0.2s;
+        }
+        .close-btn:hover { color: var(--danger); }
+
+        /* MCQ Options */
+        .mcq-opts { list-style: none; margin-top: 20px; }
+        .mcq-opt {
+            padding: 10px 15px; margin-bottom: 10px;
+            border: 1px solid var(--sepia-mid); cursor: pointer;
+            font-family: var(--font-system); font-weight: bold;
+            position: relative; overflow: hidden; transition: color 0.3s;
+        }
+        .mcq-opt::before {
+            content: ''; position: absolute; inset: 0; background: var(--ink);
+            transform: scaleX(0); transform-origin: left; transition: transform 0.3s; z-index: -1;
+        }
+        .mcq-opt:hover { color: var(--parchment); }
+        .mcq-opt:hover::before { transform: scaleX(1); }
+        
+        /* Keypad (Phone puzzle) */
+        .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 200px; margin: 0 auto; }
+        .key { padding: 15px; text-align: center; background: #222; color: #00ff00; cursor: pointer; font-family: var(--font-system); border-radius: 5px; font-weight: bold; }
+        .key:hover { background: #444; }
+        .screen-display { background: #000; color: #00ff00; padding: 10px; text-align: center; margin-bottom: 15px; font-family: var(--font-system); letter-spacing: 5px; font-size: 1.5rem; height: 50px; }
+
+        /* ===== COMPLETION SCREEN ===== */
+        #end-screen {
+            position: fixed; inset: 0; background: var(--sepia-dark);
+            z-index: 100; display: none; flex-direction: column;
+            justify-content: center; align-items: center; text-align: center;
+        }
+        #end-screen.active { display: flex; animation: bgFade 2s forwards; }
+        @keyframes bgFade { to { background: #000; } }
+        
+        .end-title {
+            font-family: var(--font-story); font-size: 4rem; color: var(--danger);
+            text-shadow: 0 0 20px var(--danger); margin-bottom: 30px;
+            opacity: 0; transform: translateY(20px);
+        }
+        .end-score {
+            font-family: var(--font-system); font-size: 1.5rem; color: var(--parchment);
+            opacity: 0;
+        }
+        .end-screen.active .end-title { animation: emergeTitle 2s 1s forwards; }
+        .end-screen.active .end-score { animation: emergeScore 1s 4s forwards; }
+
+        @keyframes emergeTitle { to { opacity: 1; transform: translateY(0); } }
+        @keyframes emergeScore { to { opacity: 1; } }
+
+        /* Confetti (Question marks) */
+        .confetti { position: absolute; font-family: var(--font-story); font-size: 2rem; color: var(--parchment); opacity: 0; pointer-events: none; }
+        @keyframes fall { 0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(360deg); opacity: 0; } }
+
+        /* Start Screen */
+        #start-overlay {
+            position: fixed; inset: 0; background: #000; z-index: 200;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .start-btn { padding: 15px 40px; font-family: var(--font-system); font-size: 1.2rem; background: transparent; border: 2px solid var(--parchment); color: var(--parchment); cursor: pointer; transition: all 0.3s; }
+        .start-btn:hover { background: var(--parchment); color: #000; }
+    </style>
+</head>
+<body>
+
+    <!-- Start Overlay (To unlock Audio) -->
+    <div id="start-overlay">
+        <h1 style="color:var(--parchment); font-family:var(--font-story); margin-bottom: 20px; font-size:3rem;">The Final Exam</h1>
+        <p style="color:var(--gold); font-family:var(--font-system); margin-bottom: 40px;">Time is running out. Find the clues. Submit the paper.</p>
+        <button class="start-btn" id="start-btn">BEGIN EXAM</button>
+    </div>
+
+    <!-- Custom Cursor -->
+    <div id="custom-cursor"></div>
+
+    <!-- Environment -->
+    <div class="fluorescent-light"></div>
+    <div class="vignette"></div>
+
+    <div class="hall-window" id="window-bg">
+        <!-- Rendered via JS for repetition -->
+    </div>
+
+    <!-- Top Banner & Timer -->
+    <div class="top-banner">
+        <div class="story-text" id="typewriter-text"></div>
+        <div class="hud-clock" id="hud-clock">
+            <div class="hud-hand" style="width:2px; height:20px; transform:rotate(0deg);" id="hud-sec"></div>
+        </div>
+    </div>
+
+    <!-- Escape Room Items -->
+    <div class="desk-surface">
+        
+        <!-- Notebook -->
+        <div class="item notebook" id="item-notebook">
+            <div class="spiral" style="top:10px"></div><div class="spiral" style="top:30px"></div>
+            <div class="spiral" style="top:50px"></div><div class="spiral" style="top:70px"></div>
+            <div class="spiral" style="top:90px"></div><div class="spiral" style="top:110px"></div>
+            <div class="spiral" style="top:130px"></div><div class="spiral" style="top:150px"></div>
+            <div style="position:absolute; top:20px; left:25px; color:rgba(255,255,255,0.2); font-family:var(--font-story); transform:rotate(90deg); transform-origin:left top;">DREAMS</div>
+        </div>
+
+        <!-- Phone -->
+        <div class="item phone" id="item-phone">
+            <div class="phone-screen" id="phone-glow"></div>
+        </div>
+
+        <!-- Pencil Box -->
+        <div class="item pencil-box" id="item-box">
+            <div style="position:absolute; inset: 5px; border:1px solid rgba(0,0,0,0.3); border-radius:3px;"></div>
+        </div>
+
+        <!-- Watch -->
+        <div class="item watch" id="item-watch">
+            <div class="watch-strap-top"></div>
+            <div class="watch-strap-bot"></div>
+            <div class="watch-hand hand-hr"></div>
+            <div class="watch-hand hand-min"></div>
+            <div class="watch-hand hand-sec" id="watch-sec"></div>
+            <div style="position:absolute; top:12px; left:0; right:0; text-align:center; font-size:6px; font-family:sans-serif; color:#444;">TIME</div>
+        </div>
+
+        <!-- Water Bottle -->
+        <div class="item water-bottle" id="item-bottle">
+            <div class="bottle-cap"></div>
+            <div style="position:absolute; bottom:0; left:0; right:0; height:40%; background:rgba(0,150,255,0.2); border-radius:0 0 5px 5px;"></div>
+        </div>
+
+        <!-- Main Exam Paper -->
+        <div class="item paper" id="item-paper">
+            <h3 style="font-family:var(--font-system); text-align:center; border-bottom:1px solid #111; padding-bottom:5px; margin-bottom:10px;">FINAL EXAM</h3>
+            <p style="font-family:var(--font-system); font-size:0.7rem; color:#555; text-align:justify;">Read all instructions carefully. To pass, you must submit the correct PIN to your proctor. Cheating is impossible. Time is an illusion.</p>
+            <div style="position:absolute; bottom:20px; right:20px; width:40px; height:40px; border:2px dashed var(--danger); border-radius:50%; opacity:0.5;"></div>
+        </div>
+
+    </div>
+
+    <!-- ModALS -->
+    <!-- Puzzle 1: Notebook -->
+    <div class="modal-overlay" id="modal-notebook">
+        <div class="parchment">
+            <span class="close-btn" onclick="closeModal('modal-notebook')">×</span>
+            <h2 class="p-title">Journal Entry</h2>
+            <p class="p-text">"I keep forgetting the start of the sequence. It's the number of desks in the hallway outside. I swear they keep moving them."</p>
+            <p class="p-text" style="font-style:italic; font-size:0.9rem; color:var(--sepia-mid);">- C.B.</p>
+        </div>
+    </div>
+
+    <!-- Puzzle 2: Pencil Box / Clue -->
+    <div class="modal-overlay" id="modal-box">
+        <div class="parchment">
+            <span class="close-btn" onclick="closeModal('modal-box')">×</span>
+            <h2 class="p-title">Hidden Note</h2>
+            <p class="p-text">You open the pencil box. Scratched into the wood underneath an eraser is a riddle:</p>
+            <p class="p-text" style="font-family:var(--font-story); font-weight:bold; font-size:1.3rem;">"I am not alive, but I grow; I don't have lungs, but I need air; I don't have a mouth, but water kills me. What am I?"</p>
+            <ul class="mcq-opts">
+                <li class="mcq-opt" onclick="evalPuzzle('box', false)">A Shadow</li>
+                <li class="mcq-opt" onclick="evalPuzzle('box', true)">A Fire</li>
+                <li class="mcq-opt" onclick="evalPuzzle('box', false)">A Crystal</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Puzzle 3: Phone (Keypad) -->
+    <div class="modal-overlay" id="modal-phone">
+        <div class="parchment" style="background:#111; color:#eee;">
+            <span class="close-btn" onclick="closeModal('modal-phone')" style="color:#FFF;">×</span>
+            <h2 class="p-title" style="border-color:#555; font-family:var(--font-system);">ENTER PIN</h2>
+            <div class="screen-display" id="phone-display">_ _ _ _</div>
+            <div class="keypad">
+                <div class="key" onclick="typePin('1')">1</div>
+                <div class="key" onclick="typePin('2')">2</div>
+                <div class="key" onclick="typePin('3')">3</div>
+                <div class="key" onclick="typePin('4')">4</div>
+                <div class="key" onclick="typePin('5')">5</div>
+                <div class="key" onclick="typePin('6')">6</div>
+                <div class="key" onclick="typePin('7')">7</div>
+                <div class="key" onclick="typePin('8')">8</div>
+                <div class="key" onclick="typePin('9')">9</div>
+                <div class="key" onclick="typePin('C')" style="color:var(--danger)">C</div>
+                <div class="key" onclick="typePin('0')">0</div>
+                <div class="key" onclick="checkPin()" style="color:var(--gold)">OK</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- The Exam Paper -->
+    <div class="modal-overlay" id="modal-paper">
+        <div class="parchment">
+            <span class="close-btn" onclick="closeModal('modal-paper')">×</span>
+            <h2 class="p-title">Final Question</h2>
+            <p class="p-text">If you have found the code, enter it into the terminal. Provide the access phrase to submit your exam and escape.</p>
+            <div style="text-align:center; margin-top:30px;">
+                <button class="mcq-opt" id="btn-submit-exam" style="background:var(--ink); color:var(--parchment); padding:15px 30px; font-size:1.2rem; border-radius:5px;" onclick="finishGame()">SUBMIT EXAM</button>
+            </div>
+            <p class="p-text" id="paper-warning" style="color:var(--danger); text-align:center; margin-top:10px; opacity:0;">You are not ready. Find the 4-digit PIN.</p>
+        </div>
+    </div>
+
+    <!-- End Screen -->
+    <div id="end-screen" class="end-screen">
+        <h1 class="end-title">YOU ESCAPED</h1>
+        <p class="end-score">Your exam score: 0/100</p>
+        <p class="end-score" style="animation-delay: 6s; font-size:1rem; margin-top:20px; color:var(--dim)">Looks like you failed the class, though.</p>
+    </div>
+
+    <script>
+        // ===== GAME STATE =====
+        let gameActive = false;
+        let timeLeft = 180; // 3 minutes
+        let fireSolved = false;
+        let phoneUnlocked = false;
+        let deskCount = 7; // First digit of PIN
+        // PIN Logic: 1st digit = desks (7), 2nd = Fire (say, option 2 -> we'll just make the PIN '7042')
+        // Let's hardcode PIN = 7042. 7=desks. 042 = random.
+        const SECRET_PIN = "7042";
+        let currentPin = "";
+
+        // ===== AUDIO CONTEXT =====
+        let audioCtx;
+        function initAudio() {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+
+        function playTick(urgent = false) {
+            if(!audioCtx) return;
+            const t = audioCtx.currentTime;
+            
+            // High pass noise burst for tick
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const filter = audioCtx.createBiquadFilter();
+            
+            osc.type = 'square';
+            osc.frequency.setValueAtTime( urgent ? 800 : 400, t);
+            osc.frequency.exponentialRampToValueAtTime(0.01, t + 0.05);
+            
+            filter.type = 'highpass';
+            filter.frequency.value = urgent ? 2000 : 1000;
+            
+            // Volume scales inversely with time
+            let vol = 0.1 + ((180 - timeLeft)/180) * 0.4;
+            if(urgent) vol *= 1.5;
+
+            gain.gain.setValueAtTime(vol, t);
+            gain.gain.exponentialRampToValueAtTime(0.01, t + 0.05);
+            
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.start(t);
+            osc.stop(t + 0.05);
+        }
+
+        function playSadTrombone() {
+            if(!audioCtx) return;
+            const t = audioCtx.currentTime;
+            const notes = [
+                { f: 311.13, d: 0.4 }, // Eb4
+                { f: 293.66, d: 0.4 }, // D4
+                { f: 277.18, d: 0.4 }, // Db4
+                { f: 261.63, d: 1.5 }  // C4 (slide down)
+            ];
+            
+            let timeOffset = 0;
+            
+            notes.forEach((note, i) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.type = 'sawtooth';
+                
+                if(i === notes.length - 1) {
+                    osc.frequency.setValueAtTime(note.f, t + timeOffset);
+                    osc.frequency.linearRampToValueAtTime(note.f - 60, t + timeOffset + note.d);
+                } else {
+                    osc.frequency.value = note.f;
+                }
+                
+                gain.gain.setValueAtTime(0.3, t + timeOffset);
+                gain.gain.linearRampToValueAtTime(0, t + timeOffset + note.d);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.start(t + timeOffset);
+                osc.stop(t + timeOffset + note.d);
+                
+                timeOffset += note.d + 0.1;
+            });
+        }
+
+        // ===== START UP =====
+        document.getElementById('start-btn').addEventListener('click', () => {
+            initAudio();
+            document.getElementById('start-overlay').style.display = 'none';
+            gameActive = true;
+            typeWriter("The exam has started. Do not leave your seat.", "typewriter-text");
+            startTimer();
+            buildHallway();
+        });
+
+        // Hallway Rendering (7 desks -> Clue 1)
+        function buildHallway() {
+            const hall = document.getElementById('window-bg');
+            for(let i=0; i<deskCount; i++) {
+                const d = document.createElement('div');
+                d.className = 'hall-desk';
+                d.style.opacity = 0.2 + (Math.random()*0.3);
+                hall.appendChild(d);
+            }
+        }
+
+        // ===== CUSTOM CURSOR LOGIC =====
+        const cursor = document.getElementById('custom-cursor');
+        document.addEventListener('mousemove', (e) => {
+            cursor.style.left = e.clientX + 'px';
+            cursor.style.top = e.clientY + 'px';
+        });
+
+        const items = document.querySelectorAll('.item');
+        items.forEach(item => {
+            item.addEventListener('mouseenter', () => cursor.classList.add('hovering'));
+            item.addEventListener('mouseleave', () => cursor.classList.remove('hovering'));
+        });
+
+        // ===== INTERACTION SYSTEM =====
+        document.getElementById('item-notebook').onclick = () => openModal('modal-notebook');
+        document.getElementById('item-box').onclick = () => openModal('modal-box');
+        document.getElementById('item-phone').onclick = () => openModal('modal-phone');
+        document.getElementById('item-paper').onclick = () => openModal('modal-paper');
+        document.getElementById('item-watch').onclick = () => typeWriter("Time is ticking...", "typewriter-text");
+        document.getElementById('item-bottle').onclick = () => typeWriter("Just water. Stay hydrated.", "typewriter-text");
+
+        function openModal(id) {
+            if(!gameActive) return;
+            document.getElementById(id).classList.add('active');
+            typeWriter("Examining item...", "typewriter-text");
+        }
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+            typeWriter("What next?", "typewriter-text");
+        }
+
+        // ===== PUZZLES =====
+        // Box Riddle
+        function evalPuzzle(type, correct) {
+            if(type === 'box') {
+                if(correct) {
+                    fireSolved = true;
+                    closeModal('modal-box');
+                    typeWriter("A memory unlocks: 'My locker number was 042'.", "typewriter-text");
+                } else {
+                    document.getElementById('modal-box').querySelector('.p-title').style.color = "var(--danger)";
+                    setTimeout(()=>document.getElementById('modal-box').querySelector('.p-title').style.color = "", 500);
+                }
+            }
+        }
+
+        // Phone PIN
+        function typePin(btn) {
+            if(phoneUnlocked) return;
+            if(btn === 'C') {
+                currentPin = "";
+            } else {
+                if(currentPin.length < 4) currentPin += btn;
+            }
+            updatePinDisplay();
+        }
+        
+        function updatePinDisplay() {
+            const display = document.getElementById('phone-display');
+            display.textContent = currentPin.padEnd(4, '_').split('').join(' ');
+        }
+
+        function checkPin() {
+            if(currentPin === SECRET_PIN) {
+                phoneUnlocked = true;
+                document.getElementById('phone-display').style.color = "#FFF";
+                document.getElementById('phone-display').style.background = "#008800";
+                document.getElementById('phone-display').textContent = "UNLOCKED";
+                document.getElementById('phone-glow').style.background = "#223322"; // glow green
+                setTimeout(() => closeModal('modal-phone'), 1500);
+                typeWriter("Device unlocked. Access granted.", "typewriter-text");
+            } else {
+                currentPin = "";
+                updatePinDisplay();
+                const display = document.getElementById('phone-display');
+                display.style.color = "var(--danger)";
+                setTimeout(() => display.style.color = "#00ff00", 300);
+            }
+        }
+
+        // Final Submission
+        function finishGame() {
+            if(phoneUnlocked) {
+                // Win
+                gameActive = false;
+                document.getElementById('modal-paper').classList.remove('active');
+                
+                // Show completion
+                const endScreen = document.getElementById('end-screen');
+                endScreen.classList.add('active');
+                
+                // Audio
+                setTimeout(playSadTrombone, 4000);
+                
+                // Confetti
+                for(let i=0; i<50; i++) {
+                    const c = document.createElement('div');
+                    c.className = 'confetti';
+                    c.textContent = '?';
+                    c.style.left = Math.random() * 100 + 'vw';
+                    c.style.animation = `fall ${2 + Math.random()*2}s linear ${4 + Math.random()}s forwards`;
+                    endScreen.appendChild(c);
+                }
+
+            } else {
+                // Not ready
+                const w = document.getElementById('paper-warning');
+                w.style.opacity = 1;
+                setTimeout(() => w.style.opacity = 0, 2000);
+            }
+        }
+
+        // ===== SYSTEMS =====
+        // Typewriter UI
+        function typeWriter(text, id) {
+            const el = document.getElementById(id);
+            el.innerHTML = '';
+            let i = 0;
+            function type() {
+                if (i < text.length) {
+                    const span = document.createElement('span');
+                    span.className = 'fade-in-char';
+                    span.textContent = text.charAt(i) === ' ' ? '\u00A0' : text.charAt(i); // keep spaces
+                    el.appendChild(span);
+                    i++;
+                    setTimeout(type, 30);
+                }
+            }
+            type();
+        }
+
+        // Timer Loop
+        function startTimer() {
+            const secHandDesk = document.getElementById('watch-sec');
+            const secHandHud = document.getElementById('hud-sec');
+            const hudClock = document.getElementById('hud-clock');
+            
+            const timer = setInterval(() => {
+                if(!gameActive) {
+                    clearInterval(timer);
+                    return;
+                }
+
+                timeLeft--;
+                
+                // Rotation
+                const deg = (60 - (timeLeft % 60)) * 6;
+                secHandDesk.style.transform = `rotate(${deg}deg)`;
+                secHandHud.style.transform = `rotate(${deg}deg)`;
+
+                // Audio Tick
+                const urgent = timeLeft < 60;
+                playTick(urgent);
+                
+                // Urgent State
+                if(urgent && !hudClock.classList.contains('urgent')) {
+                    hudClock.classList.add('urgent');
+                    typeWriter("1 MINUTE REMAINING.", "typewriter-text");
+                }
+
+                if(timeLeft <= 0) {
+                    clearInterval(timer);
+                    gameActive = false;
+                    document.body.innerHTML = '<h1 style="color:var(--danger); text-align:center; margin-top:40vh; font-family:var(--font-system); font-size:4rem;">TIME UP.<br>YOU FAILED.</h1>';
+                }
+
+            }, 1000);
+        }
+
+    </script>
+</body>
+</html>
